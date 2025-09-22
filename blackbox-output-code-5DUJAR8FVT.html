@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Akses Kamera Belakang - Demo</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            text-align: center;
+        }
+        .container {
+            max-width: 400px;
+            padding: 20px;
+        }
+        h1 {
+            font-size: 2em;
+            margin-bottom: 20px;
+        }
+        button {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 10px;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #ff5252;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        #video {
+            width: 100%;
+            max-width: 300px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none; /* Sembunyikan awalnya */
+        }
+        .status {
+            margin-top: 10px;
+            font-size: 1em;
+        }
+        .error {
+            color: #ffcccb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Demo Akses Kamera Belakang</h1>
+        <p>Klik tombol di bawah untuk mengaktifkan kamera belakang HP Anda.</p>
+        <button id="startBtn" onclick="startCamera()">Mulai Kamera Belakang</button>
+        <div id="status" class="status"></div>
+        <video id="video" autoplay playsinline muted></video> <!-- playsinline untuk iOS -->
+    </div>
+
+    <script>
+        const video = document.getElementById('video');
+        const startBtn = document.getElementById('startBtn');
+        const status = document.getElementById('status');
+
+        async function startCamera() {
+            try {
+                // Nonaktifkan tombol saat proses
+                startBtn.disabled = true;
+                startBtn.textContent = 'Memuat Kamera...';
+                status.textContent = 'Meminta izin akses kamera...';
+
+                // Konfigurasi untuk kamera belakang (environment mode)
+                const constraints = {
+                    video: {
+                        facingMode: 'environment', // 'environment' = kamera belakang, 'user' = depan
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    }
+                };
+
+                // Minta akses kamera
+                const stream = await navigator.mediaDevices.getUser Media(constraints);
+
+                // Tampilkan stream di video
+                video.srcObject = stream;
+                video.style.display = 'block';
+                status.textContent = 'Kamera belakang aktif! (Izinkan jika prompt muncul)';
+                status.className = 'status'; // Hapus class error
+
+                // Opsional: Tambahkan animasi atau efek seperti spin wheel
+                // Misal: startBtn.style.animation = 'spin 2s linear infinite'; (tambah CSS @keyframes spin)
+
+            } catch (error) {
+                console.error('Error akses kamera:', error);
+                status.textContent = 'Gagal akses kamera: ' + error.message + '. Pastikan izinkan di browser.';
+                status.className = 'status error';
+                startBtn.disabled = false;
+                startBtn.textContent = 'Coba Lagi';
+            }
+        }
+
+        // Opsional: Hentikan kamera saat halaman ditutup
+        window.addEventListener('beforeunload', () => {
+            if (video.srcObject) {
+                video.srcObject.getTracks().forEach(track => track.stop());
+            }
+        });
+    </script>
+</body>
+</html>
