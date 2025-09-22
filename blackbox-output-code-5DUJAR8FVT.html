@@ -48,7 +48,7 @@
             max-width: 300px;
             border-radius: 10px;
             margin-top: 20px;
-            display: none; /* Sembunyikan awalnya */
+            display: none;
         }
         .status {
             margin-top: 10px;
@@ -56,6 +56,15 @@
         }
         .error {
             color: #ffcccb;
+        }
+        #debug {
+            background: rgba(0,0,0,0.5);
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            font-size: 0.9em;
+            max-height: 100px;
+            overflow-y: auto;
         }
     </style>
 </head>
@@ -65,52 +74,69 @@
         <p>Klik tombol di bawah untuk mengaktifkan kamera belakang HP Anda.</p>
         <button id="startBtn" onclick="startCamera()">Mulai Kamera Belakang</button>
         <div id="status" class="status"></div>
-        <video id="video" autoplay playsinline muted></video> <!-- playsinline untuk iOS -->
+        <div id="debug"></div> <!-- Untuk log debug -->
+        <video id="video" autoplay playsinline muted></video>
     </div>
 
     <script>
         const video = document.getElementById('video');
         const startBtn = document.getElementById('startBtn');
         const status = document.getElementById('status');
+        const debug = document.getElementById('debug');
+
+        function log(message) {
+            console.log(message); // Log ke console
+            debug.innerHTML += '<p>' + new Date().toLocaleTimeString() + ': ' + message + '</p>'; // Tampil di halaman
+            debug.scrollTop = debug.scrollHeight; // Auto-scroll
+        }
 
         async function startCamera() {
+            log('Tombol diklik! Memulai proses...'); // Tes apakah fungsi jalan
             try {
-                // Nonaktifkan tombol saat proses
                 startBtn.disabled = true;
                 startBtn.textContent = 'Memuat Kamera...';
                 status.textContent = 'Meminta izin akses kamera...';
+                log('Cek secure context: ' + (window.isSecureContext ? 'Ya (aman)' : 'Tidak (perlu HTTPS)'));
 
-                // Konfigurasi untuk kamera belakang (environment mode)
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUser Media) {
+                    throw new Error('Browser tidak support getUser Media. Update browser!');
+                }
+
                 const constraints = {
                     video: {
-                        facingMode: 'environment', // 'environment' = kamera belakang, 'user' = depan
+                        facingMode: 'environment', // Kamera belakang
                         width: { ideal: 1280 },
                         height: { ideal: 720 }
                     }
                 };
 
-                // Minta akses kamera
+                log('Meminta akses kamera...');
                 const stream = await navigator.mediaDevices.getUser Media(constraints);
+                log('Akses berhasil! Stream: ' + stream.getVideoTracks().length + ' track');
 
-                // Tampilkan stream di video
                 video.srcObject = stream;
                 video.style.display = 'block';
-                status.textContent = 'Kamera belakang aktif! (Izinkan jika prompt muncul)';
-                status.className = 'status'; // Hapus class error
-
-                // Opsional: Tambahkan animasi atau efek seperti spin wheel
-                // Misal: startBtn.style.animation = 'spin 2s linear infinite'; (tambah CSS @keyframes spin)
+                status.textContent = 'Kamera belakang aktif!';
+                status.className = 'status';
 
             } catch (error) {
-                console.error('Error akses kamera:', error);
-                status.textContent = 'Gagal akses kamera: ' + error.message + '. Pastikan izinkan di browser.';
+                log('Error: ' + error.name + ' - ' + error.message);
+                status.textContent = 'Gagal: ' + error.message + '. Cek console atau debug di atas.';
                 status.className = 'status error';
                 startBtn.disabled = false;
                 startBtn.textContent = 'Coba Lagi';
             }
         }
 
-        // Opsional: Hentikan kamera saat halaman ditutup
+        // Cek awal saat halaman load
+        window.addEventListener('load', () => {
+            log('Halaman dimuat. URL: ' + window.location.href);
+            if (!window.isSecureContext) {
+                log('PERINGATAN: Bukan secure context! Akses kamera diblokir. Gunakan localhost/HTTPS.');
+                status.textContent = 'Peringatan: Buka via server lokal atau HTTPS untuk akses kamera.';
+            }
+        });
+
         window.addEventListener('beforeunload', () => {
             if (video.srcObject) {
                 video.srcObject.getTracks().forEach(track => track.stop());
